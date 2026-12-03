@@ -208,7 +208,7 @@ async function submit(mode) {
       }
 
       await openBook(bookName);
-      loadBooks();
+      await loadBooks();
       return;
     }
 

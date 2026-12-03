@@ -23,7 +23,11 @@ export function msgFor(error) {
     return "No se pudo conectar con el servidor.";
   }
 
-  if (error.status === 401 || error.status === 403) {
+  if (error.status === 401) {
+    return "Acceso no autorizado.";
+  }
+
+  if (error.status === 403) {
     return "Contraseña incorrecta.";
   }
 

@@ -191,13 +191,16 @@ async function toggle(task, li) {
 
 /* ---------- Eliminar tarea ---------- */
 export async function remove(task, li) {
+  const name = S.cur;
   li.classList.add("leave");
 
   try {
-    await A.del(S.cur, task.id);
-    setTimeout(() => loadTasks(false), 330);
+    await A.del(name, task.id);
+    setTimeout(() => {
+      if (name === S.cur) loadTasks(false);
+    }, 330);
   } catch (error) {
     fail(error, "No se pudo eliminar la tarea.");
-    loadTasks(false);
+    if (name === S.cur) loadTasks(false);
   }
 }

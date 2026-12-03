@@ -23,43 +23,51 @@ templates = Jinja2Templates(directory="static/templates")
 # ----------------------------------------------------------------------------|
 
 try:
-    with open("tareas/configs/libretas.json","r",encoding="utf-8") as f:
-        libretas_nombres = json.load(f)
+    with open("tareas/configs/libretas.json", "r", encoding="utf-8") as archivo:
+        config_libretas = json.load(archivo)
 except FileNotFoundError:
-    with open("tareas/configs/libretas.json","w",encoding="utf-8") as f:
-        general_template = {
-            "general":{"privada":False,"token":"","contra_hash":""}}
+    with open("tareas/configs/libretas.json", "w", encoding="utf-8") as archivo:
+        config_inicial = {
+            "general": {"privada": False, "token": "", "contra_hash": ""}
+        }
 
-        json.dump(general_template,f)
-        libretas_nombres = general_template
+        json.dump(config_inicial, archivo)
+        config_libretas = config_inicial
 
 libretas = {
-    l: Tareas(
-        nombre=l,
-        privada=v["privada"],
-        contra_hash=v["contra_hash"],
-        token=v["token"])
-    for l,v in libretas_nombres.items()
+    nombre: Tareas(
+        nombre=nombre,
+        privada=config["privada"],
+        contra_hash=config["contra_hash"],
+        token=config["token"]
+    )
+    for nombre, config in config_libretas.items()
 }
 
-def guardar_libreta_nombres():
+
+def guardar_config_libretas():
     global libretas
 
     libretas = {
-    l: Tareas(
-        nombre=l,
-        privada=v["privada"],
-        contra_hash=v["contra_hash"],
-        token=v["token"])
-    for l,v in libretas_nombres.items()
-}
-
-    libretas_dict = {
-        x: {"privada": v.privada,"token": v.token,"contra_hash": v.contra_hash}
-        for x,v in libretas.items()
+        nombre: Tareas(
+            nombre=nombre,
+            privada=config["privada"],
+            contra_hash=config["contra_hash"],
+            token=config["token"]
+        )
+        for nombre, config in config_libretas.items()
     }
-    with open("tareas/configs/libretas.json","w",encoding="utf-8") as f:
-        json.dump(libretas_dict,f)
+
+    datos_libretas = {
+        nombre: {
+            "privada": libreta.privada,
+            "token": libreta.token,
+            "contra_hash": libreta.contra_hash
+        }
+        for nombre, libreta in libretas.items()
+    }
+    with open("tareas/configs/libretas.json", "w", encoding="utf-8") as archivo:
+        json.dump(datos_libretas, archivo)
     
 
 # ----------------------------------------------------------------------------|
@@ -76,17 +84,19 @@ async def get_notebooks(request: Request):
     global libretas
     print(libretas)
     if not libretas:
-        libreta_template: dict = {"privada": False, "token":"","contra_hash":""}
-        libretas_nombres["general"] = libreta_template
+        plantilla_libreta: dict = {"privada": False, "token": "", "contra_hash": ""}
+        config_libretas["general"] = plantilla_libreta
         libretas["general"] = Tareas("general")
-        with open("tareas/configs/libretas.json","w",encoding="utf-8") as f:
-            json.dump(libretas_nombres,f)
-        guardar_libreta_nombres()
+        with open("tareas/configs/libretas.json", "w", encoding="utf-8") as archivo:
+            json.dump(config_libretas, archivo)
+        guardar_config_libretas()
     return {
         "libretas": [
-            {"libreta": l.nombre,
-            "privada": l.privada
-            }for l in libretas.values()
+            {
+                "libreta": libreta.nombre,
+                "privada": libreta.privada
+            }
+            for libreta in libretas.values()
         ]
     }
 
@@ -96,74 +106,73 @@ async def get_notebooks(request: Request):
 # ============================================================================|
 @app.post("/get_tasks")
 async def get_tasks(request: Request):
-    data = await request.json()
-    d_libreta = data["libreta"]
-    d_completas = data["completas"]
-    d_incompletas = data["incompletas"]
-    token:str|None = request.headers.get("X-Libreta-Token")
+    datos = await request.json()
+    nombre_libreta = datos["libreta"]
+    incluir_completas = datos["completas"]
+    incluir_incompletas = datos["incompletas"]
+    token_cabecera: str | None = request.headers.get("X-Libreta-Token")
 
+    if nombre_libreta not in config_libretas:
+        plantilla_libreta: dict = {"privada": False, "token": "", "contra_hash": ""}
+        config_libretas[nombre_libreta] = plantilla_libreta
 
-    if d_libreta not in libretas_nombres:
-        libreta_template: dict = {"privada": False, "token":"","contra_hash":""}
-        libretas_nombres[d_libreta] = libreta_template
-        
-        libretas[d_libreta] = Tareas(nombre=d_libreta)
-        
-        with open("tareas/configs/libretas.json","w",encoding="utf-8") as f:
-            json.dump(libretas_nombres,f)
+        libretas[nombre_libreta] = Tareas(nombre=nombre_libreta)
 
+        with open("tareas/configs/libretas.json", "w", encoding="utf-8") as archivo:
+            json.dump(config_libretas, archivo)
 
-    libreta_act = libretas[d_libreta]
+    libreta_actual = libretas[nombre_libreta]
 
-
-    if token is not None:
-        if token != libreta_act.token:
+    if token_cabecera is not None:
+        if token_cabecera != libreta_actual.token:
             print("llegue aca, token incorrecto")
-            return JSONResponse(status_code=401,content={"detail":"Token invalido"})
+            return JSONResponse(status_code=401, content={"detail": "Token invalido"})
 
-
-    if d_completas and d_incompletas:
-        return JSONResponse(status_code=200,
-        content={
-                    "libreta": libreta_act.nombre,
-                    "tareas": [
-                                {
-                                "tarea": x.tarea,
-                                "id": x.id,
-                                "completo": x.completo
-                                }
-                        for x in libreta_act.tareas
-                            ]
-                })
-
-
-    elif data["completas"]:
-        return {
-        "libreta": libreta_act.nombre,
-        "tareas": [
-            {
-                "tarea": x.tarea,
-                "id": x.id,
-                "completo": x.completo
-                }
-            for x in libreta_act.tareas
-            if x.completo
-        ]
-        }
-    elif d_incompletas:
-        return JSONResponse(status_code=200,
+    if incluir_completas and incluir_incompletas:
+        return JSONResponse(
+            status_code=200,
             content={
-                    "libreta": libreta_act.nombre,
-                    "tareas": [
-                        {
-                            "tarea": x.tarea,
-                            "id": x.id,
-                            "completo": x.completo
-                        }
-                    for x in libreta_act.tareas
-                    if not x.completo
-                                ]
-                    })
+                "libreta": libreta_actual.nombre,
+                "tareas": [
+                    {
+                        "tarea": tarea.tarea,
+                        "id": tarea.id,
+                        "completo": tarea.completo
+                    }
+                    for tarea in libreta_actual.tareas
+                ]
+            }
+        )
+
+    elif incluir_completas:
+        return {
+            "libreta": libreta_actual.nombre,
+            "tareas": [
+                {
+                    "tarea": tarea.tarea,
+                    "id": tarea.id,
+                    "completo": tarea.completo
+                }
+                for tarea in libreta_actual.tareas
+                if tarea.completo
+            ]
+        }
+    elif incluir_incompletas:
+        return JSONResponse(
+            status_code=200,
+            content={
+                "libreta": libreta_actual.nombre,
+                "tareas": [
+                    {
+                        "tarea": tarea.tarea,
+                        "id": tarea.id,
+                        "completo": tarea.completo
+                    }
+                    for tarea in libreta_actual.tareas
+                    if not tarea.completo
+                ]
+            }
+        )
 # ---------------------------------------------------------------------------||
     
 
@@ -173,8 +182,8 @@ async def get_tasks(request: Request):
 # ============================================================================|
 @app.post("/add_task")
 async def add_task(request: Request):
-    data = await request.json()
-    libretas[data["libreta"]].agregar_tarea(data["tarea"])
+    datos = await request.json()
+    libretas[datos["libreta"]].agregar_tarea(datos["tarea"])
     return 200
 # ---------------------------------------------------------------------------||
 
@@ -185,8 +194,8 @@ async def add_task(request: Request):
 # ============================================================================|
 @app.post("/delete_task")
 async def delete_task(request: Request):
-    data = await request.json()
-    libretas[data["libreta"]].quitar_tarea(data["id"])
+    datos = await request.json()
+    libretas[datos["libreta"]].quitar_tarea(datos["id"])
 
     return 200
 # ---------------------------------------------------------------------------||
@@ -199,22 +208,22 @@ async def delete_task(request: Request):
 # ============================================================================|
 @app.post("/delete_notebook")
 async def delete_notebook(request: Request):
-    data = await request.json()
-    d_libreta = data["libreta"]
-    d_passw = data["password"]
-    tarea_path = Path(f"tareas/{d_libreta}.json")
+    datos = await request.json()
+    nombre_libreta = datos["libreta"]
+    contrasena = datos["password"]
+    ruta_libreta = Path(f"tareas/{nombre_libreta}.json")
 
-    if d_passw is not None:
-        match_passw = password.verificar_hash(d_passw,libretas[d_libreta].contra_hash)
-        if not match_passw:
-            return JSONResponse(status_code=403,content={"detail":"contraseña incorrecta"})
-    print(libretas_nombres.pop(d_libreta))
-    guardar_libreta_nombres()
-    tarea_path.unlink()
-    return JSONResponse(status_code=200,content={})
+    if contrasena is not None:
+        contrasena_valida = password.verificar_hash(contrasena, libretas[nombre_libreta].contra_hash)
+        if not contrasena_valida:
+            return JSONResponse(status_code=403, content={"detail": "contraseña incorrecta"})
+    print(config_libretas.pop(nombre_libreta))
+    guardar_config_libretas()
+    ruta_libreta.unlink()
+    return JSONResponse(status_code=200, content={})
 
 
-    print(data)
+    print(datos)
 # ---------------------------------------------------------------------------||
 
 
@@ -223,8 +232,8 @@ async def delete_notebook(request: Request):
 # ============================================================================|
 @app.post("/complete_task")
 async def complete_task(request: Request):
-    data = await request.json()
-    libretas[data["libreta"]].completar_tarea(data["id"])
+    datos = await request.json()
+    libretas[datos["libreta"]].completar_tarea(datos["id"])
     return 200
 # ---------------------------------------------------------------------------||
 
@@ -235,9 +244,9 @@ async def complete_task(request: Request):
 # ============================================================================|
 @app.post("/uncomplete_task")
 async def uncomplete_task(request: Request):
-    data = await request.json()
-    print(data)
-    libretas[data["libreta"]].desmarcar_tarea(data["id"])
+    datos = await request.json()
+    print(datos)
+    libretas[datos["libreta"]].desmarcar_tarea(datos["id"])
     return 200
 # ---------------------------------------------------------------------------||
 
@@ -248,17 +257,17 @@ async def uncomplete_task(request: Request):
 # ============================================================================|
 @app.post("/set_password")
 async def set_password(request: Request):
-    data = await request.json()
-    print(data)
-    libretas_nombres[data["libreta"]]["contra_hash"] = password.generar_hash(data["password"])
-    libretas_nombres[data["libreta"]]["privada"] = True
+    datos = await request.json()
+    print(datos)
+    config_libretas[datos["libreta"]]["contra_hash"] = password.generar_hash(datos["password"])
+    config_libretas[datos["libreta"]]["privada"] = True
 
-    guardar_libreta_nombres()
-    if data["recordar"]:
-        token = password.get_token()
-        libretas_nombres[data["libreta"]]["token"] = token
-        guardar_libreta_nombres()
-        return {"token":token}
+    guardar_config_libretas()
+    if datos["recordar"]:
+        nuevo_token = password.get_token()
+        config_libretas[datos["libreta"]]["token"] = nuevo_token
+        guardar_config_libretas()
+        return {"token": nuevo_token}
 # ---------------------------------------------------------------------------||
 
 
@@ -269,27 +278,29 @@ async def set_password(request: Request):
 # ============================================================================|
 @app.post("/change_password")
 async def change_password(request: Request):
-    data = await request.json()
-    d_libreta = data["libreta"]
-    d_pass_act = data["password_actual"]
-    d_pass_n = data["password_nueva"]
-    d_recordar = data["recordar"]
-    match_pass = password.verificar_hash(
-        d_pass_act,
-        libretas[d_libreta].contra_hash)
+    datos = await request.json()
+    nombre_libreta = datos["libreta"]
+    contrasena_actual = datos["password_actual"]
+    contrasena_nueva = datos["password_nueva"]
+    recordar_sesion = datos["recordar"]
+    contrasena_valida = password.verificar_hash(
+        contrasena_actual,
+        libretas[nombre_libreta].contra_hash
+    )
 
-    if not match_pass:
-        return JSONResponse(status_code=403,content={"detail":"contra incorrecta"})
+    if not contrasena_valida:
+        return JSONResponse(status_code=403, content={"detail": "contra incorrecta"})
 
-    libretas_nombres[d_libreta]["contra_hash"] = password.generar_hash(d_pass_n)
-    guardar_libreta_nombres()
-    if d_recordar:
-        token = password.get_token()
-        libretas_nombres[d_libreta]["token"] = token
-        guardar_libreta_nombres()
-        return JSONResponse(status_code=200,content={
-            "token":token
-        })
+    config_libretas[nombre_libreta]["contra_hash"] = password.generar_hash(contrasena_nueva)
+    guardar_config_libretas()
+    if recordar_sesion:
+        nuevo_token = password.get_token()
+        config_libretas[nombre_libreta]["token"] = nuevo_token
+        guardar_config_libretas()
+        return JSONResponse(
+            status_code=200,
+            content={"token": nuevo_token}
+        )
 # ---------------------------------------------------------------------------||
 
 
@@ -299,16 +310,16 @@ async def change_password(request: Request):
 # ============================================================================|
 @app.post("/unlock_notebook")
 async def unlock_notebook(request: Request):
-    data = await request.json()
-    if password.verificar_hash(data["password"],libretas_nombres[data["libreta"]]["contra_hash"]):
-        if data["recordar"]:
-            token = password.get_token()
-            libretas_nombres[data["libreta"]]["token"] = token
-            libretas[data["libreta"]].token = token
-            return JSONResponse(status_code=200,content={"token":token})
-        return JSONResponse(status_code=200,content={})
+    datos = await request.json()
+    if password.verificar_hash(datos["password"], config_libretas[datos["libreta"]]["contra_hash"]):
+        if datos["recordar"]:
+            nuevo_token = password.get_token()
+            config_libretas[datos["libreta"]]["token"] = nuevo_token
+            libretas[datos["libreta"]].token = nuevo_token
+            return JSONResponse(status_code=200, content={"token": nuevo_token})
+        return JSONResponse(status_code=200, content={})
     else:
-        return JSONResponse(status_code=403,content={"detail": "Contraseña incorrecta xd"})
+        return JSONResponse(status_code=403, content={"detail": "Contraseña incorrecta xd"})
 # ---------------------------------------------------------------------------||
 
 

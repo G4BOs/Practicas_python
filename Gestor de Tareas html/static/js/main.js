@@ -57,7 +57,7 @@ async function start() {
   const books = await loadBooks();
 
   if (!books || !books.length) {
-    S.books = [{ name: "General", privada: false }];
+    S.books = [{ name: "general", privada: false }];
     renderBooks();
   }
 
