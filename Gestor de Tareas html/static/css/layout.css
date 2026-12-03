@@ -1,0 +1,142 @@
+/* Estructura: push en móvil, split view en pantallas anchas */
+.app {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  transition: transform .42s var(--ease);
+}
+
+.detail {
+  transform: translateX(100%);
+  box-shadow: -8px 0 30px rgba(0,0,0,.12);
+}
+
+.app.pushed .detail {
+  transform: none;
+}
+
+.app.pushed .master {
+  transform: translateX(-28%);
+}
+
+@media(min-width:820px) {
+  .master {
+    width: 340px;
+    border-right: .5px solid var(--sep);
+    transform: none !important;
+  }
+
+  .detail {
+    left: 340px;
+    transform: none !important;
+    box-shadow: none;
+  }
+
+  .back {
+    visibility: hidden;
+  }
+}
+
+.scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px calc(96px + env(safe-area-inset-bottom));
+}
+
+.master .scroll {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.bar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: calc(48px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0;
+  background: var(--mat);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: .5px solid transparent;
+  transition: border-color .2s;
+}
+
+.master .bar {
+  justify-content: flex-end;
+}
+
+.bar.scrolled {
+  border-color: var(--sep);
+}
+
+.bar-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 46%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.bar.scrolled .bar-title {
+  opacity: 1;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  color: var(--blue);
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  background: var(--fill);
+}
+
+.icon-btn:active {
+  opacity: .6;
+}
+
+.large {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+  margin: 6px 4px 2px;
+  word-break: break-word;
+}
+
+.sub {
+  margin: 0 4px 14px;
+  min-height: 1.3em;
+  color: var(--l2);
+  font-size: 15px;
+}
+
+.foot {
+  margin: 8px 20px 0;
+  color: var(--l2);
+  font-size: 13px;
+}

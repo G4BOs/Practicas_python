@@ -1,0 +1,83 @@
+
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --card: #fff;
+  --fill: rgba(120,120,128,.12);
+  --sep: rgba(60,60,67,.16);
+  --l1: #000;
+  --l2: rgba(60,60,67,.62);
+  --l3: rgba(60,60,67,.3);
+  --blue: #007aff;
+  --red: #ff3b30;
+  --orange: #ff9500;
+  --mat: rgba(246,246,248,.78);
+  --ease: cubic-bezier(.32,.72,0,1);
+}
+
+@media(prefers-color-scheme:dark) {
+  :root {
+    --bg: #000;
+    --card: #1c1c1e;
+    --fill: rgba(120,120,128,.26);
+    --sep: rgba(84,84,88,.6);
+    --l1: #fff;
+    --l2: rgba(235,235,245,.6);
+    --l3: rgba(235,235,245,.3);
+    --blue: #0a84ff;
+    --red: #ff453a;
+    --orange: #ff9f0a;
+    --mat: rgba(24,24,26,.74);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+body {
+  background: var(--bg);
+  color: var(--l1);
+  font: 400 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.ic {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}

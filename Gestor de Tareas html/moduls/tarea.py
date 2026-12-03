@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 
+
 # ----------------------------------------------------------------------------|
 def archivo(nombre)->str:
     return f"tareas/{nombre}.json"
@@ -14,6 +15,7 @@ class Tarea:
         self.id = id
         self.tarea = tarea
         self.completo = completo
+    
     
 # ----------------------------------------------------------------------------|
 def tareas_json(id):
@@ -60,8 +62,18 @@ def actualizar_json(tareas_lista,id):
 
 
 class Tareas:
-    def __init__(self,nombre) -> None:
+    def __init__(
+        self,
+        nombre,
+        contra_hash: str = "",
+        token:str = "",
+        privada:bool = False,
+        ) -> None:
+        self.token = token
         self.nombre = nombre
+        self.privada = privada
+        self.contra_hash = contra_hash
+
         if tareas_json(self.nombre):
             self.tareas = tareas_json(self.nombre)
             self.isNuevo = False
