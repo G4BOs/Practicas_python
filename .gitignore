@@ -1,2 +1,4 @@
 .venv/
 tareas/
+__pycache__/
+Gestor_de_Tareas_CLI/moduls/__pycache__/tarea.cpython-314.pyc

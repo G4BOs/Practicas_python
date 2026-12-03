@@ -7,7 +7,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 # ----------------------------------------------------------------------------|
 def archivo(nombre)->str:
-    return f"{BASE_DIR/'tareas'/nombre}.json"
+    return f"tareas/{nombre}.json"
 
 class Tarea:
     def __init__(self,id:int,tarea:str,completo:bool) -> None:

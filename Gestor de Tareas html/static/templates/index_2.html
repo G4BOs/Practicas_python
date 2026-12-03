@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Libretas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--fill:rgba(120,120,128,.12);--sep:rgba(60,60,67,.16);--l1:#000;--l2:rgba(60,60,67,.62);--l3:rgba(60,60,67,.3);--blue:#007aff;--red:#ff3b30;--orange:#ff9500;--mat:rgba(246,246,248,.78);--ease:cubic-bezier(.32,.72,0,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fill:rgba(120,120,128,.26);--sep:rgba(84,84,88,.6);--l1:#fff;--l2:rgba(235,235,245,.6);--l3:rgba(235,235,245,.3);--blue:#0a84ff;--red:#ff453a;--orange:#ff9f0a;--mat:rgba(24,24,26,.74)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{background:var(--bg);color:var(--l1);font:400 17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ic{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* Estructura: push en móvil, split view en pantallas anchas */
+.app{position:relative;height:100dvh;overflow:hidden}
+.pane{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);transition:transform .42s var(--ease)}
+.detail{transform:translateX(100%);box-shadow:-8px 0 30px rgba(0,0,0,.12)}
+.app.pushed .detail{transform:none}
+.app.pushed .master{transform:translateX(-28%)}
+@media(min-width:820px){
+  .master{width:340px;border-right:.5px solid var(--sep);transform:none!important}
+  .detail{left:340px;transform:none!important;box-shadow:none}
+  .back{visibility:hidden}
+}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+.master .scroll{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.bar{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:.5px solid transparent;transition:border-color .2s}
+.master .bar{justify-content:flex-end}
+.bar.scrolled{border-color:var(--sep)}
+.bar-title{position:absolute;left:50%;transform:translateX(-50%);max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;opacity:0;transition:opacity .2s}
+.bar.scrolled .bar-title{opacity:1}
+.back{display:flex;align-items:center;gap:2px;padding:8px 4px;color:var(--blue)}
+.icon-btn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--blue);background:var(--fill)}
+.icon-btn:active{opacity:.6}
+.large{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 4px 2px;word-break:break-word}
+.sub{margin:0 4px 14px;min-height:1.3em;color:var(--l2);font-size:15px}
+.foot{margin:8px 20px 0;color:var(--l2);font-size:13px}
+
+/* Listas agrupadas */
+.group{background:var(--card);border-radius:12px;list-style:none;margin:0;padding:0;overflow:hidden}
+.row{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;text-align:left;transition:background .15s}
+.row+.row::before{content:"";position:absolute;top:0;left:56px;right:0;border-top:.5px solid var(--sep)}
+.row:active{background:var(--fill)}
+@media(min-width:820px){.row[aria-current=true]{background:var(--blue);color:#fff}.row[aria-current=true] .lk,.row[aria-current=true] .chev{color:#fff}}
+.ico{width:30px;height:30px;border-radius:8px;background:var(--c);color:#fff;display:grid;place-items:center;flex:none}
+.ico .ic{width:18px;height:18px}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk{width:16px;height:16px;color:var(--l2)}
+.chev{width:14px;height:14px;stroke-width:2.8;color:var(--l3)}
+
+/* Segmented control */
+.seg{--i:0;position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:16px;padding:2px;border-radius:9px;background:var(--fill)}
+.seg button{position:relative;z-index:1;padding:6px 0;font-size:13px;font-weight:500;border-radius:7px}
+.seg button[aria-selected=true]{font-weight:600}
+.thumb{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/3);border-radius:7px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04);transform:translateX(calc(var(--i)*100%));transition:transform .35s var(--ease)}
+@media(prefers-color-scheme:dark){.thumb{background:#636366}}
+
+/* Tareas */
+.trow{position:relative;overflow:hidden;max-height:240px;background:var(--red);transition:max-height .3s .05s var(--ease),opacity .25s}
+.trow+.trow::before{content:"";position:absolute;z-index:2;top:0;left:50px;right:0;border-top:.5px solid var(--sep)}
+.trow.enter{animation:in .45s var(--ease) backwards;animation-delay:calc(var(--i,0)*35ms)}
+.trow.leave{max-height:0;opacity:0;pointer-events:none}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.dbg{position:absolute;top:0;bottom:0;right:0;width:88px;display:grid;place-items:center;color:#fff}
+.fg{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);touch-action:pan-y;transition:transform .3s var(--ease)}
+.fg.drag{transition:none}
+.circ{position:relative;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--l3);display:grid;place-items:center;flex:none;color:#fff;transition:background .2s,border-color .2s}
+.circ::after{content:"";position:absolute;inset:-10px}
+.circ .ic{width:14px;height:14px;stroke-width:3.4;stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .3s .08s}
+.done .circ{background:var(--blue);border-color:var(--blue)}
+.done .circ .ic{stroke-dashoffset:0}
+.just .circ{animation:pop .38s var(--ease)}
+@keyframes pop{40%{transform:scale(1.22)}}
+.tt{flex:1;min-width:0;word-break:break-word;text-decoration:line-through;text-decoration-color:transparent;transition:color .3s,text-decoration-color .3s}
+.done .tt{color:var(--l2);text-decoration-color:var(--l2)}
+.x{display:none;width:28px;height:28px;place-items:center;border-radius:8px;color:var(--red);opacity:0;transition:.15s}
+@media(hover:hover){.x{display:grid}.trow:hover .x,.x:focus-visible{opacity:1}.x:hover{background:var(--fill)}}
+.empty{padding:48px 24px;text-align:center;color:var(--l2)}
+.empty .ic{width:44px;height:44px;margin-bottom:8px;opacity:.5}
+.empty b{display:block;color:var(--l1);font-size:20px}
+
+/* Composer */
+.composer{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--mat);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep)}
+.composer input{flex:1;min-width:0;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--fill);outline:0}
+.send{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;transition:transform .15s,opacity .2s}
+.send:active{transform:scale(.9)}
+.send:disabled{opacity:.35}
+
+/* Bloqueo */
+.lockview{display:none;flex-direction:column;align-items:center;gap:12px;max-width:360px;margin:0 auto;padding:40px 8px;text-align:center}
+.detail.locked .lockview{display:flex}
+.detail.locked :is(.seg,.tasks,.empty,.composer,.sub,.more){display:none}
+.lock-ico{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--l2)}
+.lock-ico .ic{width:34px;height:34px}
+.lockview h3{margin:4px 0 0;font-size:22px}
+.lockview p,.note{margin:0;color:var(--l2);font-size:15px}
+.field{width:100%;height:46px;padding:0 14px;border:0;border-radius:12px;background:var(--card);outline:0}
+.field:focus{box-shadow:0 0 0 2px var(--blue)}
+.btn{width:100%;height:48px;border-radius:14px;background:var(--blue);color:#fff;font-weight:600;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.98);opacity:.85}
+.btn:disabled{opacity:.4}
+.btn.red{background:var(--red)}
+.err{min-height:1.3em;color:var(--red)!important}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 14px;border-radius:12px;background:var(--card);text-align:left}
+.sw-row small{display:block;color:var(--l2);font-size:13px}
+.sw{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:51px;height:31px;margin:0;border-radius:16px;background:var(--fill);cursor:pointer;transition:background .25s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .25s var(--ease)}
+.sw:checked{background:#34c759}
+.sw:checked::after{transform:translateX(20px)}
+.warn{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--orange) 14%,var(--card));font-size:14px}
+.warn .ic{margin-top:1px;color:var(--orange)}
+
+/* Sheet, menú, aviso */
+dialog{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;padding:0;overflow:auto;border:0;border-radius:14px 14px 0 0;background:var(--bg);color:var(--l1);box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+dialog[open]{animation:sheet .45s var(--ease)}
+dialog::backdrop{background:rgba(0,0,0,.35);animation:fade .3s}
+@keyframes sheet{from{transform:translateY(100%)}}
+@keyframes fade{from{opacity:0}}
+@keyframes zoom{from{opacity:0;transform:scale(.94)}}
+@media(min-width:560px){dialog{max-width:420px;margin:auto;border-radius:18px}dialog[open]{animation:zoom .35s var(--ease)}}
+.sh-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 8px}
+.sh-head h3{margin:0;font-size:17px}
+.sh-head span{width:64px}
+.link{color:var(--blue)}
+.sh-body{display:flex;flex-direction:column;gap:12px;padding:8px 16px calc(20px + env(safe-area-inset-bottom))}
+.menu{position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 50px);right:12px;min-width:240px;padding:4px;border-radius:14px;background:var(--mat);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 10px 40px rgba(0,0,0,.25);transform-origin:top right;animation:zoom .25s var(--ease)}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:11px 12px;border-radius:10px;text-align:left}
+.mi:hover,.mi:active{background:var(--fill)}
+.mi.red{color:var(--red)}
+.menu hr{margin:4px 8px;border:0;border-top:.5px solid var(--sep)}
+.toast{position:fixed;z-index:50;top:calc(10px + env(safe-area-inset-top));left:50%;max-width:calc(100% - 32px);padding:12px 18px;border-radius:22px;background:var(--mat);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 8px 30px rgba(0,0,0,.2);font-size:15px;transform:translate(-50%,-160%);transition:transform .45s var(--ease)}
+.toast.show{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 017.6-1.7"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12.5A1.5 1.5 0 008.5 21h7a1.5 1.5 0 001.5-1.5L18 7M9 7V4.5h6V7"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <section class="pane master" aria-label="Libretas">
+    <header class="bar"><button class="icon-btn" id="new-book" data-ic="plus" aria-label="Nueva libreta"></button></header>
+    <div class="scroll">
+      <h1 class="large">Libretas</h1>
+      <p class="sub"></p>
+      <div class="group" id="books"></div>
+      <p class="foot">Las libretas con candado piden contraseña. Una contraseña olvidada no se puede recuperar.</p>
+    </div>
+  </section>
+
+  <section class="pane detail" id="detail" aria-label="Tareas">
+    <header class="bar">
+      <button class="back" id="back" data-ic="back"><span>Libretas</span></button>
+      <span class="bar-title" id="bar-title"></span>
+      <button class="icon-btn more" id="more" data-ic="more" aria-label="Opciones" aria-haspopup="menu"></button>
+    </header>
+    <div class="scroll" id="scroll">
+      <h2 class="large" id="title"></h2>
+      <p class="sub" id="count" aria-live="polite"></p>
+      <div class="seg" id="seg" role="tablist" aria-label="Filtro">
+        <i class="thumb"></i>
+        <button role="tab" data-f="all" aria-selected="true">Todas</button>
+        <button role="tab" data-f="pending" aria-selected="false">Pendientes</button>
+        <button role="tab" data-f="done" aria-selected="false">Completas</button>
+      </div>
+      <ul class="group tasks" id="tasks"></ul>
+      <div class="empty" id="empty" hidden></div>
+
+      <form class="lockview" id="lockview">
+        <div class="lock-ico" data-ic="lock"></div>
+        <h3>Libreta privada</h3>
+        <p>Escribe la contraseña para ver sus tareas.</p>
+        <input class="field" type="password" id="lk-pw" placeholder="Contraseña" autocomplete="current-password" aria-label="Contraseña">
+        <label class="sw-row"><span>Mantener desbloqueada<small>En este dispositivo. Se guarda un acceso, no tu contraseña.</small></span><input type="checkbox" class="sw" id="lk-keep"></label>
+        <p class="err" id="lk-err" role="alert"></p>
+        <button class="btn" id="lk-btn">Desbloquear</button>
+      </form>
+    </div>
+    <form class="composer" id="add">
+      <input id="add-text" placeholder="Nueva tarea" maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="Nueva tarea">
+      <button class="send" data-ic="send" aria-label="Agregar"></button>
+    </form>
+  </section>
+</div>
+
+<div class="menu" id="menu" role="menu" hidden></div>
+<dialog id="sheet"></dialog>
+<div class="toast" id="toast" role="alert"></div>
+
+<script>
+/* ---------- Config ---------- */
+const API_BASE = "";      // "" = mismo origen que sirve uvicorn
+const METHOD   = "POST";  // método de todos los endpoints
+
+/* ---------- API ---------- */
+class ApiError extends Error{ constructor(status, data){ super("HTTP " + status); this.status = status; this.data = data; } }
+
+const tk = {   // token de acceso por libreta (nunca la contraseña)
+  get(b){ try{ return sessionStorage.getItem("tk:" + b) || localStorage.getItem("tk:" + b); }catch{ return null; } },
+  set(b, t, keep){ this.del(b); try{ (keep ? localStorage : sessionStorage).setItem("tk:" + b, t); }catch{} },
+  del(b){ try{ sessionStorage.removeItem("tk:" + b); localStorage.removeItem("tk:" + b); }catch{} },
+};
+
+async function api(path, body = {}, auth = true){
+  const headers = {"Content-Type": "application/json", "Accept": "application/json"};
+  const t = auth && body.libreta && tk.get(body.libreta);
+  if(t) headers["X-Libreta-Token"] = t;
+  const res = await fetch(API_BASE + path, {method: METHOD, headers, body: JSON.stringify(body)});
+  const data = (res.headers.get("content-type") || "").includes("json") ? await res.json().catch(() => null) : null;
+  if(!res.ok) throw new ApiError(res.status, data);
+  return data;
+}
+const A = {
+  books:    () => api("/get_notebooks"),
+  tasks:    (libreta, completas, incompletas) => api("/get_tasks", {libreta, completas, incompletas}),
+  add:      (libreta, tarea) => api("/add_task", {libreta, tarea}),
+  done:     (libreta, id)    => api("/complete_task", {libreta, id}),
+  undo:     (libreta, id)    => api("/uncomplete_task", {libreta, id}),
+  del:      (libreta, id)    => api("/delete_task", {libreta, id}),
+  unlock:   (libreta, password, recordar) => api("/unlock_notebook", {libreta, password, recordar}, false),
+  setPw:    (libreta, password, recordar) => api("/set_password", {libreta, password, recordar}, false),
+  changePw: (libreta, password_actual, password_nueva, recordar) => api("/change_password", {libreta, password_actual, password_nueva, recordar}, false),
+  rmPw:     (libreta, password) => api("/remove_password", {libreta, password}, false),
+};
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const ic = (n, c = "") => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS = ["#ff9500","#007aff","#34c759","#af52de","#ff2d55","#5ac8fa","#ff6b35","#5856d6"];
+const colorOf = n => COLORS[[...n].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % COLORS.length];
+document.querySelectorAll("[data-ic]").forEach(e => e.insertAdjacentHTML("afterbegin", ic(e.dataset.ic)));
+
+let toastTimer;
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3200); }
+
+function msgFor(e){
+  if(!(e instanceof ApiError)) return "No se pudo conectar con el servidor.";
+  if(e.status === 401 || e.status === 403) return "Contraseña incorrecta.";
+  if(e.status === 429){ const r = e.data?.retry_after; return `Demasiados intentos. Prueba de nuevo ${r ? "en " + r + " s" : "más tarde"}.`; }
+  return "Algo salió mal en el servidor.";
+}
+function fail(e, msg){
+  console.error(e);
+  if(e instanceof ApiError && e.status === 401){ tk.del(S.cur); lock(); return; }
+  toast(msg);
+}
+
+/* ---------- Estado ---------- */
+const S = {books: [], cur: null, filter: "all", tasks: []};
+const FILTERS = {all: [true, true], pending: [false, true], done: [true, false]};  // [completas, incompletas]
+const isPriv = n => S.books.find(b => b.name === n)?.privada;
+const setPriv = (n, v) => { const b = S.books.find(x => x.name === n); if(b) b.privada = v; };
+
+/* ---------- Libretas ---------- */
+function parseBooks(d){
+  const list = Array.isArray(d) ? d : (d?.libretas ?? d?.notebooks ?? []);
+  const m = new Map();
+  list.forEach(x => {
+    const n = typeof x === "string" ? x : (x?.libreta ?? x?.nombre ?? x?.name);
+    if(typeof n === "string" && n.trim()) m.set(n, {name: n, privada: !!(x && x.privada)});
+  });
+  return [...m.values()];
+}
+async function loadBooks(){
+  try{
+    const l = parseBooks(await A.books());
+    if(S.cur && !l.some(b => b.name === S.cur)) l.push({name: S.cur, privada: false});
+    S.books = l; renderBooks(); return l;
+  }catch(e){ toast("No se pudo cargar la lista de libretas."); console.error(e); return null; }
+}
+function renderBooks(){
+  $("#books").innerHTML = S.books.map(b =>
+    `<button class="row" data-n="${esc(b.name)}" aria-current="${b.name === S.cur}"><span class="ico" style="--c:${colorOf(b.name)}">${ic("book")}</span><span class="nm">${esc(b.name)}</span>${b.privada ? ic("lock", "lk") : ""}${ic("chev", "chev")}</button>`).join("");
+}
+$("#books").onclick = e => { const r = e.target.closest(".row"); if(r) openBook(r.dataset.n); };
+$("#back").onclick = () => $("#app").classList.remove("pushed");
+
+async function openBook(n){
+  S.cur = n; S.filter = "all"; setSeg();
+  $("#title").textContent = $("#bar-title").textContent = n;
+  $("#app").classList.add("pushed"); $("#scroll").scrollTop = 0; renderBooks();
+  if(isPriv(n) && !tk.get(n)) return lock();
+  $("#detail").classList.remove("locked");
+  await load(true);
+}
+
+function lock(){
+  setPriv(S.cur, true); S.tasks = []; renderTasks(false);
+  $("#detail").classList.add("locked");
+  $("#lk-pw").value = ""; $("#lk-err").textContent = ""; renderBooks();
+  if(matchMedia("(min-width:820px)").matches) setTimeout(() => $("#lk-pw").focus(), 60);
+}
+
+$("#lockview").onsubmit = async e => {
+  e.preventDefault();
+  const pw = $("#lk-pw").value, keep = $("#lk-keep").checked, btn = $("#lk-btn");
+  if(!pw) return;
+  btn.disabled = true;
+  try{
+    const r = await A.unlock(S.cur, pw, keep);
+    if(r?.token) tk.set(S.cur, r.token, keep);
+    $("#lk-pw").value = ""; $("#detail").classList.remove("locked");
+    await load(true);
+  }catch(err){
+    $("#lk-err").textContent = msgFor(err);
+    const p = $("#lk-pw"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); p.select();
+  }finally{ btn.disabled = false; }
+};
+
+/* ---------- Tareas ---------- */
+async function load(anim){
+  const n = S.cur, [c, i] = FILTERS[S.filter];
+  try{
+    const d = await A.tasks(n, c, i);
+    if(n !== S.cur) return;
+    S.tasks = Array.isArray(d?.tareas) ? d.tareas : [];
+    renderTasks(anim);
+  }catch(e){ fail(e, "No se pudo cargar la libreta. ¿Está corriendo el backend?"); }
+}
+function renderTasks(anim){
+  $("#tasks").innerHTML = S.tasks.map((t, i) =>
+    `<li class="trow${anim ? " enter" : ""}${t.completo ? " done" : ""}" data-id="${esc(t.id)}" style="--i:${Math.min(i, 10)}"><button class="dbg" aria-label="Eliminar tarea">${ic("trash")}</button><div class="fg"><button class="circ" aria-pressed="${!!t.completo}" aria-label="${t.completo ? "Marcar como pendiente" : "Marcar como completa"}">${ic("check")}</button><span class="tt">${esc(t.tarea)}</span><button class="x" aria-label="Eliminar tarea">${ic("trash")}</button></div></li>`).join("");
+  const n = S.tasks.length, all = S.filter === "all";
+  $("#count").textContent = n ? `${n} ${n === 1 ? "tarea" : "tareas"}` : "";
+  $("#tasks").hidden = !n;
+  const e = $("#empty"); e.hidden = !!n;
+  e.innerHTML = `${ic("list")}<b>${all ? "Sin tareas" : "Nada por aquí"}</b>${all ? "Escribe la primera abajo." : "Ninguna tarea coincide con este filtro."}`;
+}
+
+const byId = li => S.tasks.find(x => String(x.id) === li.dataset.id);
+let swiped = false;
+$("#tasks").addEventListener("click", e => {
+  if(swiped) return;
+  const li = e.target.closest(".trow"), t = li && byId(li);
+  if(!t) return;
+  if(e.target.closest(".circ")) toggle(t, li);
+  else if(e.target.closest(".x,.dbg")) remove(t, li);
+});
+
+async function toggle(t, li){
+  const n = S.cur, was = !!t.completo;
+  t.completo = !was; li.classList.toggle("done", !was); li.classList.add("just");
+  const hide = (S.filter === "pending" && !was) || (S.filter === "done" && was);
+  try{
+    await (was ? A.undo : A.done)(n, t.id);
+    setTimeout(() => {
+      if(n !== S.cur) return;
+      if(hide){ li.classList.add("leave"); setTimeout(() => n === S.cur && load(false), 320); }
+      else load(false);
+    }, hide ? 700 : 350);
+  }catch(e){ fail(e, was ? "No se pudo desmarcar la tarea." : "No se pudo completar la tarea."); load(false); }
+}
+async function remove(t, li){
+  li.classList.add("leave");
+  try{ await A.del(S.cur, t.id); setTimeout(() => load(false), 330); }
+  catch(e){ fail(e, "No se pudo eliminar la tarea."); load(false); }
+}
+
+/* Deslizar para eliminar (táctil) */
+const tasksEl = $("#tasks"); let sw = null;
+const closeSwipes = except => tasksEl.querySelectorAll('.fg[data-o="-88"]').forEach(f => { if(f !== except){ f.dataset.o = 0; f.style.transform = ""; } });
+tasksEl.addEventListener("pointerdown", e => {
+  if(e.pointerType !== "touch") return;
+  const fg = e.target.closest(".fg"); if(!fg) return;
+  closeSwipes(fg);
+  sw = {fg, x: e.clientX, y: e.clientY, base: +fg.dataset.o || 0, dx: 0, on: false};
+});
+tasksEl.addEventListener("pointermove", e => {
+  if(!sw) return;
+  const dx = e.clientX - sw.x;
+  if(!sw.on){
+    if(Math.abs(dx) < 8) return;
+    if(Math.abs(e.clientY - sw.y) > Math.abs(dx)){ sw = null; return; }
+    sw.on = true; sw.fg.classList.add("drag"); sw.fg.setPointerCapture(e.pointerId);
+  }
+  sw.dx = Math.max(-300, Math.min(0, sw.base + dx));
+  sw.fg.style.transform = `translateX(${sw.dx}px)`;
+});
+function endSwipe(){
+  if(!sw) return;
+  const {fg, dx, on} = sw; sw = null;
+  if(!on) return;
+  fg.classList.remove("drag"); swiped = true; setTimeout(() => swiped = false, 60);
+  if(dx < -200){ const li = fg.closest(".trow"), t = byId(li); fg.style.transform = "translateX(-100%)"; if(t) remove(t, li); return; }
+  const open = dx < -44;
+  fg.dataset.o = open ? -88 : 0; fg.style.transform = open ? "translateX(-88px)" : "";
+}
+tasksEl.addEventListener("pointerup", endSwipe);
+tasksEl.addEventListener("pointercancel", endSwipe);
+
+/* Agregar y filtros */
+const syncSend = () => $(".send").disabled = !$("#add-text").value.trim();
+$("#add-text").oninput = syncSend; syncSend();
+$("#add").onsubmit = async e => {
+  e.preventDefault();
+  const i = $("#add-text"), v = i.value.trim();
+  if(!v) return;
+  i.value = ""; syncSend();
+  if(S.filter === "done"){ S.filter = "all"; setSeg(); }
+  try{ await A.add(S.cur, v); await load(false); }
+  catch(err){ i.value = v; syncSend(); fail(err, "No se pudo agregar la tarea."); }
+};
+function setSeg(){
+  const s = $("#seg"); s.style.setProperty("--i", Object.keys(FILTERS).indexOf(S.filter));
+  s.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.f === S.filter));
+}
+$("#seg").onclick = e => {
+  const b = e.target.closest("button");
+  if(!b || b.dataset.f === S.filter) return;
+  S.filter = b.dataset.f; setSeg(); load(false);
+};
+document.querySelectorAll(".scroll").forEach(s => s.addEventListener("scroll",
+  () => s.parentElement.querySelector(".bar").classList.toggle("scrolled", s.scrollTop > 44), {passive: true}));
+
+/* ---------- Menú ---------- */
+const menu = $("#menu");
+$("#more").onclick = e => {
+  e.stopPropagation();
+  if(!menu.hidden){ menu.hidden = true; return; }
+  menu.innerHTML = isPriv(S.cur)
+    ? `<button class="mi" role="menuitem" data-a="change">Cambiar contraseña ${ic("key")}</button><button class="mi" role="menuitem" data-a="lock">Bloquear ahora ${ic("lock")}</button><hr><button class="mi red" role="menuitem" data-a="remove">Quitar contraseña ${ic("open")}</button>`
+    : `<button class="mi" role="menuitem" data-a="set">Proteger con contraseña ${ic("lock")}</button>`;
+  menu.hidden = false;
+};
+menu.onclick = e => {
+  const b = e.target.closest(".mi"); if(!b) return;
+  menu.hidden = true;
+  if(b.dataset.a === "lock"){ tk.del(S.cur); lock(); } else openSheet(b.dataset.a);
+};
+document.addEventListener("click", () => menu.hidden = true);
+document.addEventListener("keydown", e => { if(e.key === "Escape") menu.hidden = true; });
+
+/* ---------- Sheets ---------- */
+const sheet = $("#sheet");
+const pw = (id, ph, ac) => `<input class="field" type="password" id="${id}" placeholder="${ph}" autocomplete="${ac}" aria-label="${ph}">`;
+const WARN = `<div class="warn">${ic("warn")}<div><b>Sin recuperación.</b> No hay cuentas ni correo: si olvidas la contraseña, nadie podrá restablecerla y la libreta quedará bloqueada para siempre.</div></div>`;
+const KEEP = `<label class="sw-row"><span>Mantener desbloqueada<small>En este dispositivo. Se guarda un acceso, no tu contraseña.</small></span><input type="checkbox" class="sw" id="sh-keep"></label>`;
+const ACK  = `<label class="sw-row"><span>Entiendo que no se puede recuperar</span><input type="checkbox" class="sw" id="sh-ack"></label>`;
+const NEWPW = pw("sh-new", "Nueva contraseña (mín. 6)", "new-password") + pw("sh-rep", "Repite la contraseña", "new-password");
+const SHEETS = {
+  new:    {t: "Nueva libreta", ok: "Crear", body: `<input class="field" id="sh-name" placeholder="Nombre" maxlength="60" autocomplete="off" aria-label="Nombre"><p class="note">Puedes protegerla con contraseña después, desde el menú de opciones.</p>`},
+  set:    {t: "Proteger libreta", ok: "Proteger", body: WARN + NEWPW + KEEP + ACK},
+  change: {t: "Cambiar contraseña", ok: "Cambiar", body: pw("sh-cur", "Contraseña actual", "current-password") + WARN + NEWPW + KEEP + ACK},
+  remove: {t: "Quitar contraseña", ok: "Quitar contraseña", red: 1, body: `<p class="note">La libreta dejará de ser privada: cualquiera que abra la app podrá verla.</p>` + pw("sh-cur", "Contraseña actual", "current-password")},
+};
+const val = id => $("#" + id)?.value ?? "";
+function valid(m){
+  if(m === "new") return val("sh-name").trim().length > 0;
+  if(m === "remove") return val("sh-cur").length > 0;
+  const ok = val("sh-new").length >= 6 && val("sh-new") === val("sh-rep") && $("#sh-ack").checked;
+  return m === "change" ? ok && val("sh-cur").length > 0 : ok;
+}
+function openSheet(m){
+  const c = SHEETS[m];
+  sheet.innerHTML = `<form id="shf" novalidate><div class="sh-head"><button type="button" class="link" id="sh-x">Cancelar</button><h3>${c.t}</h3><span></span></div><div class="sh-body">${c.body}<p class="err" id="sh-err" role="alert"></p><button class="btn${c.red ? " red" : ""}" id="sh-ok" disabled>${c.ok}</button></div></form>`;
+  const f = $("#shf");
+  f.oninput = f.onchange = () => $("#sh-ok").disabled = !valid(m);
+  $("#sh-x").onclick = () => sheet.close();
+  f.onsubmit = e => { e.preventDefault(); submit(m); };
+  sheet.showModal();
+  f.querySelector("input")?.focus();
+}
+sheet.onclick = e => { if(e.target === sheet) sheet.close(); };
+
+async function submit(m){
+  const n = S.cur, keep = !!$("#sh-keep")?.checked, btn = $("#sh-ok"), err = $("#sh-err");
+  btn.disabled = true; err.textContent = "";
+  try{
+    if(m === "new"){
+      const name = val("sh-name").trim();
+      sheet.close();
+      if(!S.books.some(b => b.name === name)) S.books.push({name, privada: false});
+      await openBook(name); loadBooks(); return;
+    }
+    if(m === "remove"){ await A.rmPw(n, val("sh-cur")); tk.del(n); setPriv(n, false); toast("La libreta ya no es privada"); }
+    else{
+      const r = m === "set" ? await A.setPw(n, val("sh-new"), keep) : await A.changePw(n, val("sh-cur"), val("sh-new"), keep);
+      if(r?.token) tk.set(n, r.token, keep);
+      setPriv(n, true); toast(m === "set" ? "Libreta protegida" : "Contraseña cambiada");
+    }
+    sheet.close(); renderBooks();
+  }catch(e){ console.error(e); btn.disabled = false; err.textContent = msgFor(e); }
+}
+$("#new-book").onclick = () => openSheet("new");
+
+/* ---------- Arranque ---------- */
+(async () => {
+  setSeg();
+  const l = await loadBooks();
+  if(!l || !l.length){ S.books = [{name: "General", privada: false}]; renderBooks(); }
+  if(matchMedia("(min-width:820px)").matches) openBook(S.books[0].name);   // en móvil empieza en la lista
+})();
+</script>
+</body>
+</html>
